@@ -10,7 +10,7 @@ A release is a version tag (`v1.2.3`) pushed to GitHub. The
 | `Porter_<v>_x64_en-US.msi`, `Porter_<v>_x64-setup.exe` | Windows | MSI (WiX) and NSIS installers; signed when configured |
 | `porter_<v>_amd64.deb`, `Porter-<v>-1.x86_64.rpm`, `Porter_<v>_amd64.AppImage` | Linux (Ubuntu 22.04) | |
 | `porter-v<v>-<target>.tar.gz` / `.zip` + `.sha256` | all | the CLI for macOS (arm64, x64), Linux (x64, arm64), Windows (x64) |
-| `latest.json` + `.sig` files | all | the auto-update feed and its signatures |
+| `latest.json` + `.sig` files | all | the auto-update feed, written once all platforms are uploaded ([`scripts/updater-json.py`](../scripts/updater-json.py)), and the package signatures |
 
 [CI](../.github/workflows/ci.yml) runs formatting, clippy, the tests and the UI type
 check on Linux, macOS and Windows for every push and pull request.
@@ -95,7 +95,10 @@ provider's signing tool instead.
    ```
    The workflow refuses tags that don't match the `Cargo.toml` version.
 5. When the workflow finishes, open the draft release, check that every artifact is
-   there (the table above), try an installer, then **publish** it.
+   there (the table above) and that `latest.json` lists `darwin-*`, `linux-*` and
+   `windows-*` platforms, try an installer, then **publish** it. If the feed is
+   incomplete (e.g. a platform job was re-run), regenerate it with
+   `scripts/updater-json.py v0.2.0`.
 
 Publishing makes the release "latest", which is what the update feed
 (`releases/latest/download/latest.json`) points at. Pre-releases (`v0.2.0-beta.1`)

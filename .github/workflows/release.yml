@@ -142,7 +142,20 @@ jobs:
           releaseId: ${{ needs.draft.outputs.id }}
           tauriScript: npm run tauri
           args: ${{ matrix.args }} --config crates/porter-gui/tauri.release.conf.json ${{ env.SIGNING_CONFIG }}
-          includeUpdaterJson: true
+          # Written once by the `feed` job; concurrent updates from the three
+          # platforms overwrite each other.
+          includeUpdaterJson: false
+
+  feed:
+    name: Update feed (latest.json)
+    needs: app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write latest.json from the signed update packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/updater-json.py "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
 
   cli:
     name: CLI (${{ matrix.target }})
