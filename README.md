@@ -10,12 +10,29 @@ or the `porter` CLI archive for your platform from the
 [releases page](https://github.com/MarekSuchanek/porter/releases). The app updates
 itself; see [docs/RELEASING.md](docs/RELEASING.md) for how releases are made.
 
-## Build
+## Prerequisites
+
+- Rust (stable, via rustup) with clippy and rustfmt
+- Node.js 22 and npm, for the desktop app's UI
+- On Linux, the Tauri system packages: `libwebkit2gtk-4.1-dev libayatana-appindicator3-dev
+  librsvg2-dev libxdo-dev patchelf`
+
+## Development
+
+`make` lists every task. The ones you need:
 
 ```bash
-cargo build --release          # the CLI: target/release/porter
-npm ci && npm run tauri build  # the desktop app installers for this OS
+make setup     # Rust components and npm packages
+make dev       # the desktop app with hot reload
+make test      # every test suite
+make lint      # every check CI runs (svelte-check, UI build, fmt, clippy)
+make format    # cargo fmt and clippy --fix
+make build     # the CLI (target/release/porter), installers in target/release/bundle
+make ci        # lint, test and build, as CI runs them
 ```
+
+`npm run dev` runs the UI alone in a browser, against an in-memory mock backend.
+`pre-commit install` runs fmt, clippy and svelte-check before each commit.
 
 ## Usage
 
@@ -69,12 +86,8 @@ Profiles are stored in `config.toml` in the OS config directory (override with
 
 ## Desktop app
 
-```bash
-npm install
-npm run tauri dev      # run the app (Vite dev server + Tauri window)
-npm run tauri build    # installer for this OS in target/release/bundle
-npm run dev            # UI only, in a browser, against an in-memory mock backend
-```
+Run it with `make dev`, or `npm run dev` for the UI alone in a browser (see
+[Development](#development)).
 
 Tabs, an optional dual-pane view (⌘\\), sidebar with places, disks and saved remotes,
 an inspector with a permissions editor, and a transfer drawer with live progress.
@@ -85,10 +98,15 @@ onto folders to copy them; hold Shift to move.
 
 ## Layout
 
-| Crate | Purpose |
-|---|---|
-| `porter-core` | `Provider` trait, `Entry`/`FsInfo`/`Capabilities`, `Location`/`Target`, `ModeSpec`, errors |
-| `porter-backends` | Local, OpenDAL (SFTP, S3, FTP), SMB and NFS providers, remote config, keychain secrets, `Registry` |
-| `porter-jobs` | Copy, move, delete, chmod, mkdir with progress, cancellation and conflict policies |
-| `porter-cli` | The `porter` binary |
-| `porter-gui` | Tauri desktop app: commands and job events for the UI in `ui/` |
+```
+crates/
+  porter-core/      Provider trait, Entry/FsInfo/Capabilities, Location/Target, ModeSpec, errors
+  porter-backends/  local, OpenDAL (SFTP, S3, FTP), SMB and NFS providers; remote config, keychain secrets, Registry
+  porter-jobs/      copy, move, delete, chmod, mkdir with progress, cancellation and conflict policies
+  porter-cli/       the porter binary
+  porter-gui/       Tauri desktop app: commands and job events for the UI
+ui/                 Svelte 5 UI of the desktop app; src/lib/mock.ts is the browser mock backend
+scripts/            release helpers: version bump, update feed
+docs/               releasing and decision records (docs/decisions/)
+.github/workflows/  CI and the tag-driven release
+```
